@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.3.0 — 2026-12-08
+
+### Changed
+
+- Switch directly between Encrypt, Decrypt, and Derive in the header. Switching tools clears inputs and results as before.
+- Open the info icons for explanations of encryption, password recipes, length, and file limits.
+- Use the sun or moon icon to change themes. The updated layout fits narrow screens and supports keyboard navigation.
+
+### Fixed
+
+- Derive rejects multiline numbers and labels on paste or drop and shows copy feedback beside the label.
+
+### Compatibility
+
+- Existing encrypted messages and both password recipes remain compatible. The downloadable HTML still works offline.
+
 ## 3.2.0 — 2026-11-05
 
 ### Added

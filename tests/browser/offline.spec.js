@@ -8,6 +8,11 @@ const artifactUrl = new URL('../../dist/index.html', import.meta.url)
 const fixture = JSON.parse(await readFile(new URL('../fixtures/legacy-v2.json', import.meta.url), 'utf8'))
 const { version } = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'))
 const tab = (page, name) => page.getByRole('tab', { name, exact: true })
+const toolHeadings = {
+  encrypt: 'Clear text',
+  decrypt: 'Encrypted inputs',
+  derive: 'Password settings',
+}
 
 // Browser crypto uses window.crypto; these payloads contain synthetic data only.
 globalThis.window = { crypto: webcrypto }
@@ -41,22 +46,13 @@ async function expectCipherStates(page, states) {
 }
 
 async function expectMode(page, mode) {
-  const textSelected = mode !== 'derive'
-  await expect(tab(page, 'Encrypt / Decrypt')).toHaveAttribute('aria-selected', String(textSelected))
-  await expect(tab(page, 'Derive')).toHaveAttribute('aria-selected', String(!textSelected))
-  await expect(page.locator('#tab-text')).toHaveAttribute('tabindex', textSelected ? '0' : '-1')
-  await expect(page.locator('#tab-derive')).toHaveAttribute('tabindex', textSelected ? '-1' : '0')
-  await expect(page.locator('#panel-text')).toHaveJSProperty('hidden', !textSelected)
-  for (const item of ['encrypt', 'decrypt', 'derive'])
-    await expect(page.locator(`#panel-${item}`)).toHaveJSProperty('hidden', item !== mode)
-  await expect(page.locator(`#panel-${mode}`)).toBeVisible()
-  if (textSelected) {
-    await expect(page.locator(`#tab-${mode}`)).toHaveAttribute('aria-selected', 'true')
-    await expect(page.locator(`#tab-${mode}`)).toHaveAttribute('tabindex', '0')
-    const other = mode === 'encrypt' ? 'decrypt' : 'encrypt'
-    await expect(page.locator(`#tab-${other}`)).toHaveAttribute('aria-selected', 'false')
-    await expect(page.locator(`#tab-${other}`)).toHaveAttribute('tabindex', '-1')
+  for (const item of Object.keys(toolHeadings)) {
+    const selected = item === mode
+    await expect(page.locator(`#tab-${item}`)).toHaveAttribute('aria-selected', String(selected))
+    await expect(page.locator(`#tab-${item}`)).toHaveAttribute('tabindex', selected ? '0' : '-1')
+    await expect(page.locator(`#panel-${item}`)).toHaveJSProperty('hidden', !selected)
   }
+  await expect(page.locator(`#panel-${mode}`)).toBeVisible()
   await expect(page).toHaveURL(`${artifactUrl.href}#${mode}`)
 }
 
@@ -145,7 +141,7 @@ test('length presets display and copy exact v1 prefixes without regenerating', a
     await page.getByRole('radio', { name: length === 43 ? 'Max (43 characters)' : `${length} characters`, exact: true }).check()
     await expect(output).toHaveValue(vectors[0].expected.slice(0, length))
     await expect(output).toHaveAttribute('type', 'password')
-    await expect(page.locator('#derived-length')).toHaveText(`${length} characters · base64url`)
+    await expect(page.locator('#derived-length')).toHaveText(`${length} characters`)
     await copy.click()
     await expect(copy).toHaveText('Copied.')
     expect(await page.evaluate(() => window.copiedText)).toBe(vectors[0].expected.slice(0, length))
@@ -177,7 +173,7 @@ test('length presets display and copy exact v1 prefixes without regenerating', a
   await expect(page.getByRole('radio', { name: 'Max (43 characters)', exact: true })).toBeChecked()
   await expect(output).toHaveValue('')
   await page.getByRole('radio', { name: '24 characters', exact: true }).check()
-  await tab(page, 'Encrypt / Decrypt').click()
+  await tab(page, 'Encrypt').click()
   await tab(page, 'Derive').click()
   await expect(page.getByRole('radio', { name: 'Max (43 characters)', exact: true })).toBeChecked()
 })
@@ -249,41 +245,45 @@ test('invalid input is recoverable and editing clears old results', async ({ pag
   await expect(page.locator('#derived-password')).toHaveValue('')
 })
 
-test('nested keyboard navigation stays within its tablist and remembers the text mode', async ({ page }) => {
+test('one tablist auto-activates all three tools by keyboard', async ({ page }) => {
   await page.goto(`${artifactUrl.href}#encrypt`)
-  await expect(page.locator('#tool-tabs')).toHaveAttribute('role', 'tablist')
-  await expect(page.locator('#text-tabs')).toHaveAttribute('role', 'tablist')
-  await expect(page.locator('#tab-text')).toHaveAttribute('aria-controls', 'panel-text')
-  await expect(page.locator('#panel-text')).toHaveAttribute('role', 'tabpanel')
-  await expect(page.locator('#panel-text #text-tabs')).toBeVisible()
+  const toolTabs = page.getByRole('tablist', { includeHidden: true })
+  await expect(toolTabs).toHaveCount(1)
+  await expect(toolTabs).toHaveAttribute('id', 'tool-tabs')
+  const tabs = toolTabs.getByRole('tab')
+  await expect(tabs).toHaveCount(3)
+  for (const [index, [mode, name]] of [['encrypt', 'Encrypt'], ['decrypt', 'Decrypt'], ['derive', 'Derive']].entries()) {
+    const toolTab = tabs.nth(index)
+    await expect(toolTab).toHaveAccessibleName(name)
+    await expect(toolTab).toHaveAttribute('id', `tab-${mode}`)
+    await expect(toolTab).toHaveAttribute('aria-controls', `panel-${mode}`)
+    const panel = page.locator(`#panel-${mode}`)
+    await expect(panel).toHaveAttribute('role', 'tabpanel')
+    await expect(panel).toHaveAttribute('aria-labelledby', `tab-${mode}`)
+  }
   await expectMode(page, 'encrypt')
   await page.locator('#secret').fill('synthetic password')
   await tab(page, 'Encrypt').focus()
-  for (const [key, mode] of [['ArrowRight', 'decrypt'], ['ArrowRight', 'encrypt'], ['ArrowLeft', 'decrypt'], ['Home', 'encrypt'], ['End', 'decrypt']]) {
-    await page.keyboard.press(key)
-    await expect(page.locator(`#tab-${mode}`)).toBeFocused()
-    await expectMode(page, mode)
-    await expect(page.locator('#secret')).toHaveValue('')
-  }
+  await page.keyboard.press('ArrowRight')
+  await expect(tab(page, 'Decrypt')).toBeFocused()
+  await expectMode(page, 'decrypt')
+  await expect(page.locator('#secret')).toHaveValue('')
   await page.locator('#decrypt-text').fill(fixture.payload)
   await page.locator('#decrypt-secret').fill(fixture.password)
   await page.locator('#decrypt-button').click()
   await expect(page.locator('#decrypted-text')).toHaveValue(fixture.text)
-  // Activating the already selected tool preserves its current mode and result.
-  await tab(page, 'Encrypt / Decrypt').click()
+  await tab(page, 'Decrypt').click()
   await expectMode(page, 'decrypt')
   await expect(page.locator('#decrypted-text')).toHaveValue(fixture.text)
-  for (const [key, mode, name] of [['ArrowRight', 'derive', 'Derive'], ['ArrowRight', 'decrypt', 'Encrypt / Decrypt'], ['ArrowLeft', 'derive', 'Derive'], ['Home', 'decrypt', 'Encrypt / Decrypt'], ['End', 'derive', 'Derive']]) {
+  for (const [key, mode] of [['ArrowRight', 'derive'], ['ArrowRight', 'encrypt'], ['ArrowLeft', 'derive'], ['Home', 'encrypt'], ['End', 'derive']]) {
     await page.keyboard.press(key)
-    await expect(tab(page, name)).toBeFocused()
+    await expect(page.locator(`#tab-${mode}`)).toBeFocused()
     await expectMode(page, mode)
     await expect(page.locator('#decrypt-secret')).toHaveValue('')
     await expect(page.locator('#decrypted-text')).toHaveValue('')
   }
-  await expect(page.locator('#tab-decrypt')).toHaveAttribute('aria-selected', 'true')
-  await expect(page.locator('#tab-decrypt')).toHaveAttribute('tabindex', '0')
   await page.locator('#derive-secret').fill('synthetic secret')
-  await tab(page, 'Encrypt / Decrypt').click()
+  await tab(page, 'Decrypt').click()
   await expectMode(page, 'decrypt')
   await expect(page.locator('#derive-secret')).toHaveValue('')
 })
@@ -304,9 +304,9 @@ test('hash history, brand navigation and reload preserve selection while clearin
   await page.goForward()
   await expectMode(page, 'derive')
   await expect(page.locator('#decrypt-secret')).toHaveValue('')
-  await page.locator('.brand').click()
+  await page.getByRole('link', { name: 'Symmetro home' }).click()
   await expectMode(page, 'encrypt')
-  await expect(page.getByRole('heading', { name: 'Input', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Clear text', exact: true, level: 2 })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Encrypted text', exact: true })).toBeVisible()
 })
 
@@ -419,7 +419,6 @@ for (const mode of ['encrypt', 'decrypt', 'derive']) {
     await page.emulateMedia({ colorScheme: 'light' })
     await page.goto(`${artifactUrl.href}#${mode}`)
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-    await expect(page.locator('#theme-toggle')).toHaveText('Light mode')
     await expect(page.locator('#theme-toggle')).toHaveAccessibleName('Switch to light mode')
     const ids = mode === 'encrypt' ? ['encrypt-text', 'secret', 'encrypted-text'] : mode === 'decrypt' ? ['decrypt-text', 'decrypt-secret', 'decrypted-text'] : ['derive-index', 'derive-secret', 'derived-password']
     const input = mode === 'encrypt' ? 'Theme regression: café 🔐' : mode === 'decrypt' ? fixture.payload : '1'
@@ -436,7 +435,6 @@ for (const mode of ['encrypt', 'decrypt', 'derive']) {
     for (const theme of ['light', 'dark', 'light']) {
       await page.locator('#theme-toggle').click()
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
-      await expect(page.locator('#theme-toggle')).toHaveText(theme === 'light' ? 'Dark mode' : 'Light mode')
       await expect(page.locator('#theme-toggle')).toHaveAccessibleName(theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode')
       await expectMode(page, mode)
       await expect(page.locator(`#${ids[0]}`)).toHaveValue(input)
@@ -803,7 +801,7 @@ for (const action of ['edit', 'clear', 'navigate', 'submit']) {
     }
     else {
       if (action === 'navigate')
-        await tab(page, 'Encrypt / Decrypt').click()
+        await tab(page, 'Decrypt').click()
       await expect(page.locator('#decrypt-validation')).toHaveAttribute('data-state', 'idle')
       await expect(page.locator('#decrypted-text')).toHaveValue('')
       await expect(page.locator('#decrypt-secret')).toHaveValue('')
@@ -863,7 +861,7 @@ test('readonly output has no pointer outline and retains a keyboard focus indica
   const outline = () => output.evaluate(input => ({ style: getComputedStyle(input).outlineStyle, width: getComputedStyle(input).outlineWidth }))
   const pointer = await outline()
   expect(pointer.style === 'none' || pointer.width === '0px').toBe(true)
-  await page.locator('[data-clear="encrypt"]').focus()
+  await page.getByRole('button', { name: 'About encryption', exact: true }).focus()
   await page.keyboard.press('Tab')
   await expect(output).toBeFocused()
   await expect(output).not.toHaveAttribute('data-pointer-focus')
@@ -925,33 +923,41 @@ for (const width of [1440, 390, 320]) {
   })
 }
 
-test('tool headers stay aligned and recipe v1 is fixed', async ({ page, context }) => {
+test('key tool controls and the footer version stay visible at each width', async ({ page, context }) => {
   await context.setOffline(true)
   for (const width of [1440, 1188, 900, 601, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 })
     await page.goto(`${artifactUrl.href}#encrypt`)
     await expect(page.getByLabel('Clear text', { exact: true })).toBeVisible()
-    const toolbar = await page.locator('.toolbar').boundingBox()
-    const textAlignment = await page.locator('.brand').evaluate((brand) => {
-      const textBottom = (element) => {
-        const range = document.createRange()
-        range.selectNodeContents(element)
-        return range.getBoundingClientRect().bottom
-      }
-      return textBottom(brand.querySelector('#version-text')) - textBottom(brand.querySelector(':scope > span:not(.brand-mark):not(.version)'))
-    })
-    // Align the smaller version optically to the brand word, not the logo box.
-    expect(Math.abs(textAlignment)).toBeLessThanOrEqual(3)
-    expect(textAlignment).toBeLessThanOrEqual(1)
+    await expect(page.locator('footer #version-text')).toBeVisible()
     await tab(page, 'Decrypt').click()
     await expect(page.locator('#decrypt-button')).toHaveAccessibleName('Show Clear Text')
     await tab(page, 'Derive').click()
-    const deriveHeading = await page.locator('.derive-heading').boundingBox()
-    expect(Math.abs(deriveHeading.height - toolbar.height)).toBeLessThan(1)
-    expect(deriveHeading.y + deriveHeading.height).toBeCloseTo(toolbar.y + toolbar.height, 0)
-    await expect(page.locator('#derive-version')).toContainText('v1')
-    await expect(page.locator('#derive-version')).toContainText('Original numeric recipe')
+    await expect(page.locator('#derive-version')).toHaveText('Recipe v1')
   }
+})
+
+test('About recipes opens within a narrow viewport and dismisses with Escape or an outside click', async ({ page, context }) => {
+  await context.setOffline(true)
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.goto(`${artifactUrl.href}#derive`)
+  const aboutRecipes = page.getByRole('button', { name: 'About recipes', exact: true })
+  const explanation = page.locator('#recipe-explanation')
+  await expect(explanation).toBeHidden()
+  await aboutRecipes.click()
+  await expect(explanation).toBeVisible()
+  await expect(explanation).toBeInViewport({ ratio: 1 })
+  const trigger = await aboutRecipes.boundingBox()
+  const popup = await explanation.boundingBox()
+  expect(popup.y - (trigger.y + trigger.height)).toBeGreaterThanOrEqual(0)
+  expect(popup.y - (trigger.y + trigger.height)).toBeLessThan(16)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(explanation).toBeHidden()
+  await aboutRecipes.click()
+  await expect(explanation).toBeVisible()
+  await page.getByRole('heading', { name: 'Password settings', level: 2 }).click()
+  await expect(explanation).toBeHidden()
 })
 
 test('tool explanations are keyboard accessible and preserve inputs and results offline', async ({ page, context }) => {
@@ -983,7 +989,7 @@ test('tool explanations are keyboard accessible and preserve inputs and results 
   await page.locator('#derive-secret').fill('synthetic help review secret')
   await page.locator('#derive-index').fill('12')
   await derivationHelp.locator('summary').click()
-  await expect(derivationHelp.getByRole('heading', { name: 'Recipe 1: keeping passwords reproducible' })).toBeVisible()
+  await expect(derivationHelp.getByRole('heading', { name: 'How recipes keep passwords reproducible' })).toBeVisible()
   await page.locator('#theme-toggle').click()
   await expect(derivationHelp).toHaveAttribute('open', '')
   await expect(page.locator('#derive-secret')).toHaveValue('synthetic help review secret')
@@ -1002,11 +1008,11 @@ for (const viewport of [{ name: 'wide', width: 1920, height: 1180 }, { name: 'mo
     await page.setViewportSize({ width: viewport.width, height: viewport.height })
     await page.goto(`${artifactUrl.href}#encrypt`)
     await page.screenshot({ path: `test-results/screenshots/symmetro-preview-${viewport.name}.png`, fullPage: true, animations: 'disabled' })
-    for (const mode of ['encrypt', 'decrypt', 'derive']) {
+    for (const [mode, heading] of Object.entries(toolHeadings)) {
       if (mode !== 'encrypt')
         await tab(page, mode === 'decrypt' ? 'Decrypt' : 'Derive').click()
       await expectMode(page, mode)
-      await expect(page.getByRole('heading', { name: mode === 'derive' ? 'Derive' : 'Input', exact: true, level: 2 })).toBeVisible()
+      await expect(page.getByRole('heading', { name: heading, exact: true, level: 2 })).toBeVisible()
       if (mode === 'encrypt') {
         await page.locator('#encrypt-text').fill('UnbrokenText'.repeat(40))
         await page.locator('#secret').fill('synthetic layout password')

@@ -5,7 +5,6 @@ import { MAX_PASSWORD_INDEX, nextPasswordIndex, parseIdentifier, validateSecret 
 import DeriveWorker from './derive.worker?worker&inline'
 
 type Mode = 'encrypt' | 'decrypt' | 'derive'
-type TextMode = Exclude<Mode, 'derive'>
 type ValueElement = HTMLInputElement | HTMLTextAreaElement
 const modes: Mode[] = ['encrypt', 'decrypt', 'derive']
 const fields: Record<Mode, { input: string, secret: string, output: string, button: string, label: string }> = {
@@ -21,7 +20,6 @@ function element<T extends HTMLElement>(id: string): T {
 }
 const valueElement = (id: string) => element<ValueElement>(id)
 let activeMode: Mode = 'encrypt'
-let lastTextMode: TextMode = 'encrypt'
 let revision = 0
 let busy = false
 let derivedPassword = ''
@@ -110,7 +108,7 @@ function clearOutput(mode: Mode): void {
 function updateDerivedDisplay(): void {
   const selected = document.querySelector<HTMLInputElement>('input[name="derive-length"]:checked')!
   const length = Number(selected.value)
-  element('derived-length').textContent = `${length} characters · base64url`
+  element('derived-length').textContent = `${length} characters`
   valueElement('derived-password').value = derivedPassword.slice(0, length)
   document.querySelector<HTMLButtonElement>('[data-copy="derived-password"]')!.textContent = 'Copy'
 }
@@ -143,8 +141,8 @@ function resetMode(mode: Mode): void {
   clearOutput(mode)
   setStatus(mode)
   if (mode === 'derive') {
-    element('derived-label').textContent = 'Password #1'
-    element('derive-version').textContent = 'v1 · Original numeric recipe'
+    element('derived-label').textContent = 'Password · 1'
+    element('derive-version').textContent = 'Recipe v1'
     document.querySelector<HTMLInputElement>('input[name="derive-length"][value="43"]')!.checked = true
     updateDerivedDisplay()
   }
@@ -156,19 +154,15 @@ function clearAll(): void {
   updateButtons()
 }
 function selectMode(mode: Mode, updateHash = true): void {
-  if (activeMode !== mode)
+  if (activeMode !== mode) {
+    document.querySelectorAll<HTMLElement>('.tip').forEach(tip => tip.hidePopover?.())
     clearAll()
+  }
   activeMode = mode
-  if (mode !== 'derive')
-    lastTextMode = mode
-  const textSelected = mode !== 'derive'
-  element('panel-text').hidden = !textSelected
-  const textTab = element<HTMLButtonElement>('tab-text')
-  textTab.setAttribute('aria-selected', String(textSelected))
-  textTab.tabIndex = textSelected ? 0 : -1
+  element('panel-text').hidden = mode === 'derive'
   for (const item of modes) {
     element(`panel-${item}`).hidden = item !== mode
-    const selected = item === 'derive' ? mode === 'derive' : item === lastTextMode
+    const selected = item === mode
     const tab = element<HTMLButtonElement>(`tab-${item}`)
     tab.setAttribute('aria-selected', String(selected))
     tab.tabIndex = selected ? 0 : -1
@@ -350,8 +344,8 @@ for (const mode of modes) {
         element('derived-label').textContent = `Password · ${value || '—'}`
         try {
           const parsed = parseIdentifier(value)
-          element('derive-version').textContent = parsed.version === 1 ? 'v1 · Original numeric recipe' : 'v2 · Label recipe'
-        } catch { element('derive-version').textContent = 'Check number or label' }
+          element('derive-version').textContent = `Recipe v${parsed.version}`
+        } catch { element('derive-version').textContent = 'Check input' }
       }
       updateButtons()
     })
@@ -365,32 +359,30 @@ document.querySelectorAll<HTMLInputElement>('input[name="derive-length"]').forEa
       setStatus('derive')
   })
 })
-// Each list has its own roving tab stop and automatic activation.
-for (const ids of [['tab-text', 'tab-derive'], ['tab-encrypt', 'tab-decrypt']]) {
-  const activate = (id: string, focus = false) => {
-    const mode = id === 'tab-text' ? lastTextMode : id.slice(4) as Mode
-    selectMode(mode)
-    if (focus)
-      element(id).focus()
-  }
-  ids.forEach((id, index) => {
-    const tab = element<HTMLButtonElement>(id)
-    tab.addEventListener('click', () => activate(id))
-    tab.addEventListener('keydown', (event) => {
-      const target = event.key === 'ArrowRight' ? ids[(index + 1) % ids.length] : event.key === 'ArrowLeft' ? ids[(index + ids.length - 1) % ids.length] : event.key === 'Home' ? ids[0] : event.key === 'End' ? ids[ids.length - 1] : undefined
-      if (target) {
-        event.preventDefault()
-        activate(target, true)
-      }
-    })
+modes.forEach((mode, index) => {
+  const tab = element<HTMLButtonElement>(`tab-${mode}`)
+  tab.addEventListener('click', () => selectMode(mode))
+  tab.addEventListener('keydown', (event) => {
+    const targets: Record<string, Mode> = {
+      ArrowRight: modes[(index + 1) % modes.length],
+      ArrowLeft: modes[(index + modes.length - 1) % modes.length],
+      Home: modes[0],
+      End: modes[modes.length - 1],
+    }
+    const target = targets[event.key]
+    if (target) {
+      event.preventDefault()
+      selectMode(target)
+      element(`tab-${target}`).focus()
+    }
   })
-}
+})
 
 function setTheme(theme: 'dark' | 'light'): void {
   document.documentElement.dataset.theme = theme
   const toggle = element<HTMLButtonElement>('theme-toggle')
-  toggle.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode'
-  toggle.setAttribute('aria-label', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode')
+  toggle.title = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+  toggle.setAttribute('aria-label', toggle.title)
 }
 setTheme('dark')
 element('theme-toggle').addEventListener('click', () => {

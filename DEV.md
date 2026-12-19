@@ -58,8 +58,8 @@ separate PostCSS configuration. `hash-wasm` and derivation-v1 vectors stay pinne
 
 The browser suite captures populated Encrypt, Decrypt, and Derive screenshots in
 dark and light themes at 320, 390, and 1920 pixels, and checks for horizontal
-overflow and the 1600-pixel workspace cap. It also covers the nested tool/mode
-navigation and theme changes without losing inputs or results. CI uploads images as
+overflow and the 1600-pixel workspace cap. It checks that switching tabs clears
+inputs and results while switching themes preserves them. CI uploads images as
 `symmetro-ui-screenshots`; inspect them as well as the test results. Use no real
 secrets in tests or screenshots.
 
@@ -145,9 +145,9 @@ or mappings are persisted in local/session storage. Copying is explicit, with a
 selection fallback. Clearing cannot guarantee erasure of browser memory or
 clipboard history.
 
-The interface uses local system fonts, keyboard-accessible tool and mode tabs,
-and explicit pending/error states. Encrypt/Decrypt share one workspace; Derive
-has its own view. Dark mode is the default on every load, with a session-only
+The interface uses local system fonts, keyboard-accessible tabs,
+and explicit pending/error states. The header switches between Encrypt, Decrypt,
+and Derive. Dark mode is the default on every load, with a session-only
 light-mode toggle. There are no external runtime resources, telemetry, or
 backend. Documentation links navigate externally only when clicked.
 
@@ -162,9 +162,8 @@ Each tool includes a collapsed explanation of its use cases, fixed parameters,
 and tradeoffs. Opening help does not change tools, clear fields, or affect a
 pending operation. External references load only when followed.
 The explanations define technical terms for readers without cryptography
-knowledge. The single-option recipe selector is disabled; v1 remains the fixed
-calculation. Tool headers have matching heights at desktop and mobile widths,
-and the release version sits at the bottom of the brand row.
+knowledge. Derive displays the recipe selected automatically for the entered
+number or label. The footer shows the application version.
 
 Derive's Length control offers 16, 24, and Max (43), with Max selected initially.
 The worker still produces the exact full v1 result. The UI keeps it in memory
