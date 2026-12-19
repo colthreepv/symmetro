@@ -8,54 +8,56 @@
 </head>
 <body>
   <div class="shell">
+    <svg class="symbols" aria-hidden="true"><symbol id="info-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></symbol></svg>
     <header class="site-header">
-      <a class="brand" href="#encrypt" aria-label="Symmetro home"><span class="brand-mark" aria-hidden="true">s<span>:</span></span><span>symmetro</span><span class="version" id="version-text"></span></a>
+      <a class="brand" href="#encrypt" aria-label="Symmetro home">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10"/><path d="M26 10H15a5 5 0 0 0 0 10h2M10 26h11a5 5 0 0 0 0-10h-2"/></svg>symmetro
+      </a>
+      <div class="tool-tabs" id="tool-tabs" role="tablist" aria-label="Tools">
+        <button id="tab-encrypt" role="tab" aria-selected="true" aria-controls="panel-encrypt" data-mode="encrypt">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Encrypt
+        </button>
+        <button id="tab-decrypt" role="tab" aria-selected="false" aria-controls="panel-decrypt" tabindex="-1" data-mode="decrypt">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0m-4 7v3"/></svg>Decrypt
+        </button>
+        <button id="tab-derive" role="tab" aria-selected="false" aria-controls="panel-derive" tabindex="-1" data-mode="derive">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 13a6 6 0 1 0-4-4L3 17v4h4v-3h3v-2z"/><circle cx="16" cy="8" r="1"/></svg>Derive
+        </button>
+      </div>
       <div class="header-actions">
-        <button type="button" class="quiet-button theme-toggle" id="theme-toggle" aria-label="Switch to light mode">Light mode</button>
+        <span class="local"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM8.5 12l2.5 2.5 5-5"/></svg>Local only</span>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode">
+          <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a8 8 0 0 0 10 10Z"/></svg>
+        </button>
       </div>
     </header>
 
     <main>
-      <div class="tool-navigation">
-        <div class="tool-tabs" id="tool-tabs" role="tablist" aria-label="Tools">
-          <button id="tab-text" role="tab" aria-selected="true" aria-controls="panel-text" tabindex="0"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8" width="12" height="9" rx="2"/><path d="M6.5 8V5.5a3.5 3.5 0 0 1 7 0V8M10 11v3"/></svg>Encrypt / Decrypt</button>
-          <button id="tab-derive" role="tab" aria-selected="false" aria-controls="panel-derive" tabindex="-1" data-mode="derive"><span class="hash-symbol" aria-hidden="true">#</span>Derive</button>
-        </div>
-      </div>
-
       <div id="capability-warning" class="capability-warning" role="alert" hidden></div>
 
-      <section id="panel-text" class="workspace" role="tabpanel" aria-labelledby="tab-text">
-        <div class="toolbar">
-          <div class="mode-tabs" id="text-tabs" role="tablist" aria-label="Text operation">
-            <button id="tab-encrypt" role="tab" aria-selected="true" aria-controls="panel-encrypt" tabindex="0" data-mode="encrypt">Encrypt</button>
-            <button id="tab-decrypt" role="tab" aria-selected="false" aria-controls="panel-decrypt" tabindex="-1" data-mode="decrypt">Decrypt</button>
-          </div>
-          <span class="format-tag" title="AES-256-GCM. Password key: PBKDF2-SHA256, 100,000 iterations.">AES-256-GCM</span>
-        </div>
-
+      <div id="panel-text" class="workspace">
         <section id="panel-encrypt" class="tool-panel" role="tabpanel" aria-labelledby="tab-encrypt">
           <form id="encrypt-form" class="input-panel">
-            <div class="panel-heading"><h2>Input</h2><span id="encrypt-count" class="field-meta">0 characters</span></div>
-            <div class="field text-field"><label for="encrypt-text">Clear text</label><textarea id="encrypt-text" rows="10" spellcheck="false" autocomplete="off"></textarea></div>
+            <div class="panel-heading"><h2><label for="encrypt-text">Clear text</label></h2><span id="encrypt-count" class="field-meta">0 characters</span></div>
+            <div class="field text-field"><textarea placeholder="Type or paste your message…" id="encrypt-text" rows="10" spellcheck="false" autocomplete="off"></textarea></div>
             <div class="field"><label for="secret">Password</label><div class="secret-field"><input type="password" id="secret" autocomplete="new-password" spellcheck="false" autocapitalize="none"><button type="button" data-reveal="secret" aria-label="Show password" aria-pressed="false">Show</button></div></div>
             <div class="form-actions"><button type="submit" id="encrypt-button" class="primary-button"><span class="button-label">Encrypt</span><span class="button-icon" aria-hidden="true">→</span></button><button type="button" data-clear="encrypt" class="text-button">Clear</button></div>
             <p id="encrypt-status" class="status" role="status" aria-live="polite"></p>
           </form>
           <div class="output-panel">
-            <div class="output-heading"><h3>Encrypted text</h3><button type="button" class="copy-button" data-copy="encrypted-text" disabled>Copy</button></div>
-            <textarea id="encrypted-text" class="result-text mono" rows="10" readonly aria-label="Encrypted text" placeholder="No result yet" spellcheck="false"></textarea>
+            <div class="output-heading"><div class="with-info"><h3>Encrypted text</h3><button type="button" class="info" aria-label="About encryption" popovertarget="encrypt-info"><svg aria-hidden="true"><use href="#info-icon"/></svg></button><span id="encrypt-info" class="tip" popover>Only someone with the password can open this text. AES-256-GCM protects your message and detects changes. PBKDF2-SHA256 uses 100,000 rounds to turn the password into a key.</span></div><button type="button" class="copy-button" data-copy="encrypted-text" disabled>Copy</button></div>
+            <textarea id="encrypted-text" class="result-text mono" rows="10" readonly aria-label="Encrypted text" placeholder="Your encrypted message will appear here." spellcheck="false"></textarea>
           </div>
         </section>
 
         <section id="panel-decrypt" class="tool-panel" role="tabpanel" aria-labelledby="tab-decrypt" hidden>
           <form id="decrypt-form" class="input-panel">
-            <div class="panel-heading"><h2>Input</h2><button type="button" id="add-decrypt-input" class="quiet-button">Add input <span aria-hidden="true">+</span></button></div>
+            <div class="panel-heading"><h2>Encrypted inputs</h2><button type="button" id="add-decrypt-input" class="quiet-button"><span aria-hidden="true">+</span> Add input</button></div>
             <div id="decrypt-file-drop" class="file-drop" data-dragging="false" role="region" aria-label="Import encrypted text files">
-              <span>Drop encrypted text files here</span>
+              <div class="with-info"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg>Drop text files<button type="button" class="info" aria-label="File types and limits" popovertarget="file-info"><svg aria-hidden="true"><use href="#info-icon"/></svg></button><span id="file-info" class="tip" popover>Choose encrypted text files in UTF-8 or UTF-16 with a byte order mark (BOM). Each file can be up to 1 MiB. You can have up to 20 inputs and 5 MiB in total.</span></div>
               <button type="button" id="choose-decrypt-files" class="quiet-button">Choose files</button>
               <input id="decrypt-file-picker" type="file" multiple accept="text/plain,.txt" hidden>
-              <p class="field-help">Local only · UTF-8 or UTF-16 with BOM · 1 MiB per file · 20 inputs / 5 MiB total</p>
             </div>
             <p id="decrypt-import-status" class="import-status" role="status" aria-live="polite"></p>
             <div id="decrypt-inputs" class="accordion-list"></div>
@@ -64,7 +66,7 @@
             <p id="decrypt-status" class="status" role="status" aria-live="polite"></p>
           </form>
           <div class="output-panel">
-            <div class="output-heading"><h3>Decrypted text</h3></div>
+            <div class="output-heading"><div class="with-info"><h3>Decrypted text</h3><button type="button" class="info" aria-label="About decryption" popovertarget="decrypt-info"><svg aria-hidden="true"><use href="#info-icon"/></svg></button><span id="decrypt-info" class="tip" popover>Symmetro checks each message as you type the shared password. A failed check means the password is wrong or the text has changed. Choose Show Clear Text when you’re ready to reveal matching messages.</span></div></div>
             <div id="decrypt-outputs" class="accordion-list"></div>
           </div>
         </section>
@@ -85,71 +87,70 @@
             <div class="help-references"><span>References</span><a href="https://developer.mozilla.org/en-US/docs/Web/API/AesGcmParams" target="_blank" rel="noopener noreferrer">AES-GCM ↗</a><a href="https://developer.mozilla.org/en-US/docs/Web/API/Pbkdf2Params" target="_blank" rel="noopener noreferrer">PBKDF2 ↗</a></div>
           </div>
         </details>
-      </section>
+      </div>
 
       <section id="panel-derive" class="workspace" role="tabpanel" aria-labelledby="tab-derive" hidden>
-        <div class="derive-heading"><div><h2>Derive</h2><p>Reusing the same secret, number or label, and length returns the same password.</p></div><span class="format-tag" title="Argon2id (64 MiB, 3 iterations, 4 lanes) + HKDF-SHA256.">Argon2id + HKDF</span></div>
         <div class="tool-panel derive-panel">
           <form id="derive-form" class="input-panel">
-            <div class="field"><label for="derive-secret">Base secret</label><div class="secret-field"><input type="password" id="derive-secret" autocomplete="new-password" spellcheck="false" autocapitalize="none" aria-describedby="secret-help"><button type="button" data-reveal="derive-secret" aria-label="Show secret text" aria-pressed="false">Show</button></div><p id="secret-help" class="field-help">Single line. Spaces and case matter.</p></div>
-            <div class="recipe-fields">
-              <div class="field">
+            <div class="panel-heading"><div class="with-info"><h2>Password settings</h2><button type="button" class="info" aria-label="How passwords are derived" popovertarget="derive-info"><svg aria-hidden="true"><use href="#info-icon"/></svg></button><span id="derive-info" class="tip" popover>Argon2id uses time and memory to turn your secret into a key, making each guess costly. HKDF-SHA256 combines that key with your number or label so you can recreate the same password later.</span></div></div>
+            <div class="field"><label for="derive-secret">Base secret</label><div class="secret-field"><input type="password" id="derive-secret" autocomplete="new-password" spellcheck="false" autocapitalize="none" aria-describedby="secret-help"><button type="button" data-reveal="derive-secret" aria-label="Show secret text" aria-pressed="false">Show</button></div><p id="secret-help" class="field-help">Use one line. Spaces and capitalization matter.</p></div>
+            <div class="field">
+              <div class="label-row">
                 <label for="derive-index">Number or label</label>
-                <div class="number-field"><span aria-hidden="true">#</span><input type="text" id="derive-index" autocapitalize="none" autocorrect="off" value="1" autocomplete="off" spellcheck="false" aria-describedby="index-help"></div>
-                <p id="index-help" class="field-help">Numbers reproduce the original recipe. Labels support emoji and use UTF-8 encoding.</p>
-                <button type="button" id="copy-label" class="text-button" disabled>Copy label</button>
-                <p id="derive-identifier-status" class="field-help" role="status"></p>
+                <div class="with-info recipe"><span id="derive-version">Recipe v1</span><button type="button" class="info" aria-label="About recipes" popovertarget="recipe-explanation"><svg aria-hidden="true"><use href="#info-icon"/></svg></button><span id="recipe-explanation" class="tip" popover>Symmetro automatically uses the original recipe (v1) for numbers and v2 for labels, including emoji. The version identifies the calculation. Both recipes use the same security settings.</span></div>
               </div>
-              <div class="field"><label for="derive-version">Recipe</label><span id="derive-version">v1 · Original numeric recipe</span><button type="button" title="A recipe defines the exact calculation. Numbers use the original v1 recipe; labels use v2. These are compatibility identifiers, not security levels." aria-describedby="recipe-explanation">ⓘ</button></div>
+              <div class="identifier-field">
+                <input type="text" id="derive-index" autocapitalize="none" autocorrect="off" value="1" autocomplete="off" spellcheck="false" aria-describedby="index-help">
+                <button type="button" id="copy-label" class="text-button" disabled>Copy label</button>
+              </div>
+              <p id="index-help" class="field-help">Use a different number or label for each account.</p>
+              <p id="derive-identifier-status" class="field-help" role="status"></p>
             </div>
-            <p id="recipe-explanation" class="field-help">Recipes are selected automatically: numbers use original v1; labels use v2. Versions identify calculations, not security levels.</p>
             <fieldset class="length-control" aria-describedby="length-help">
-              <legend>Length</legend>
+              <legend><span class="with-info">Length<button type="button" class="info" aria-label="About password length" popovertarget="length-help"><svg aria-hidden="true"><use href="#info-icon"/></svg></button><span id="length-help" class="tip" popover>Shorter passwords keep the first 16 or 24 characters of the full result. To create a different password, change the number or label.</span></span></legend>
               <div class="length-options">
                 <label><input class="sr-only" type="radio" name="derive-length" value="16" aria-label="16 characters"><span>16</span></label>
                 <label><input class="sr-only" type="radio" name="derive-length" value="24" aria-label="24 characters"><span>24</span></label>
                 <label><input class="sr-only" type="radio" name="derive-length" value="43" aria-label="Max (43 characters)" checked><span>Max (43)</span></label>
               </div>
-              <p id="length-help" class="field-help">Shorter lengths use the first characters of the same generated password. Keep the same length when recreating it.</p>
             </fieldset>
             <div class="form-actions"><button type="submit" id="derive-button" class="primary-button"><span class="button-label">Generate</span><span class="button-icon" aria-hidden="true">→</span></button><button type="button" data-clear="derive" class="text-button">Clear</button></div>
             <p id="derive-status" class="status" role="status" aria-live="polite"></p>
           </form>
           <div class="output-panel derive-output">
-            <div class="output-heading"><h3 id="derived-label">Password #1</h3><button type="button" class="copy-button" data-copy="derived-password" disabled>Copy</button></div>
-            <div class="derived-result"><input id="derived-password" type="password" readonly autocomplete="new-password" aria-labelledby="derived-label" placeholder="No result yet"><div class="result-controls"><span class="field-meta" id="derived-length">43 characters · base64url</span><button type="button" class="result-reveal" data-reveal="derived-password" aria-label="Show generated password" aria-pressed="false" disabled>Show</button></div></div>
+            <div class="output-heading"><h3 id="derived-label">Password · 1</h3><button type="button" class="copy-button" data-copy="derived-password" disabled>Copy</button></div>
+            <div class="derived-result"><input id="derived-password" type="password" readonly autocomplete="new-password" aria-labelledby="derived-label" placeholder="No result yet"><div class="result-controls"><span class="field-meta" id="derived-length">43 characters</span><button type="button" class="result-reveal" data-reveal="derived-password" aria-label="Show generated password" aria-pressed="false" disabled>Show</button></div></div>
             <button type="button" id="next-password" class="next-button" disabled>Generate next <span aria-hidden="true">→</span></button>
-            <p id="recipe-help" class="field-help">Keep the secret, number or label, and length to recreate this password.</p>
+            <p id="recipe-help" class="field-help">To recreate this password, enter the same secret, number or label, and length.</p>
           </div>
         </div>
         <details class="tool-help" id="derivation-help">
           <summary>How Derive works <span aria-hidden="true">+</span></summary>
           <div class="help-content">
-            <p class="help-intro">Recreate passwords from one strong base passphrase. Use a different password number for each account. Changing the length alone does not create an independent password.</p>
+            <p class="help-intro">Recreate passwords from one strong base passphrase. Use a different number or label for each account. Changing the length alone does not create an independent password.</p>
             <div class="help-grid">
-              <section><h3>Recreate a password when you need it</h3><p>Keep each account's number and selected length. Re-enter the exact secret, including spaces and case, to recreate its password. Choose a new number or label when changing a password, and update it at the account itself. A typo produces a different password without a warning. Symmetro cannot recover a forgotten secret.</p></section>
+              <section><h3>Recreate a password when you need it</h3><p>Keep each account’s number or label and selected length. Re-enter the exact secret, including spaces and case, to recreate its password. Choose a new number or label when changing a password, and update it at the account itself. A typo produces a different password without a warning. Symmetro cannot recover a forgotten secret.</p></section>
               <section><h3>Argon2id: making guesses cost more</h3><p>Argon2id turns your base secret into an internal secret value, called a root key, from which numbered passwords are calculated. It deliberately requires memory as well as computation, making large numbers of guesses more expensive. This is what memory-hard means. Use a long, unpredictable secret: extra work cannot make an easily guessed secret safe.</p></section>
               <section><h3>Why 64 MiB, three passes, four lanes?</h3><p>64 MiB (mebibytes, about 67 megabytes) is the working-memory budget, with three passes over it. Four lanes divide the work within that budget. These settings balance the cost of guessing against memory use and waiting time on your device. They match a profile recommended in the Argon2 specification. Browser overhead adds to memory use.</p></section>
               <section><h3>SHA-256: a one-way fingerprint</h3><p>A hash produces a fixed-size fingerprint of its input. SHA-256 produces 256 bits. It is not encryption and cannot be decoded to recover the input; different inputs can also have the same fingerprint. Guessing remains possible: someone can calculate fingerprints of likely inputs and compare them. HMAC adds a secret key to a hash calculation.</p></section>
-              <section><h3>HKDF: choosing the numbered output</h3><p>HKDF turns the internal root key from Argon2id into a password for each number. It uses HMAC, a hash calculation with a key built from SHA-256, and mixes in the number and a fixed label for Symmetro. Changing the number changes the output. Argon2id makes guessing expensive; HKDF produces the separate numbered passwords.</p></section>
+              <section><h3>HKDF: choosing a password</h3><p>HKDF turns the internal root key from Argon2id into a password for each number or label. It uses HMAC, a hash calculation with a key built from SHA-256, and mixes in your number or label alongside a fixed identifier for Symmetro. Changing the number or label changes the output.</p></section>
               <section><h3>Fixed salts: the recovery tradeoff</h3><p>A salt is an extra input to a calculation. Derive uses fixed public salts so you need no saved random value to recreate passwords. Identical inputs give identical passwords across users, allowing guessing work to be reused. A disclosed password permits offline secret guesses. It does not directly reveal other passwords, but finding the secret exposes every number.</p></section>
               <section><h3>Full result and shorter lengths</h3><p>Recipe v1 produces 32 bytes, written as 43 base64url characters: letters, digits, hyphen, and underscore, without padding. Max keeps the full result; 16 and 24 keep its first characters. Length changes the final credential without changing the recipe. 16 is this tool's minimum preset. Sites may require other lengths or characters.</p></section>
-              <section><h3>Recipe 1: keeping passwords reproducible</h3><p>A recipe identifies the exact calculation and character format. Recipe 1 is fixed so the same inputs keep producing the same password. Numbers select original recipe v1 automatically. Words and emoji select label recipe v2. Neither version is a security level. Labels support emoji and use UTF-8 encoding. Its number is a compatibility identifier, separate from the app release and encryption format, not an adjustable strength setting. Keep it with your account-to-number notes.</p></section>
+              <section><h3>How recipes keep passwords reproducible</h3><p>A recipe identifies the exact calculation and character format. Recipe 1 is fixed so the same inputs keep producing the same password. Numbers select original recipe v1 automatically. Words and emoji select label recipe v2. Neither version is a security level. Labels support emoji and use UTF-8 encoding. Keep the exact number or label with your account notes.</p></section>
             </div>
             <div class="help-references"><span>References</span><a href="https://www.rfc-editor.org/rfc/rfc9106.html#section-4" target="_blank" rel="noopener noreferrer">Argon2id parameters ↗</a><a href="https://www.rfc-editor.org/rfc/rfc5869.html#section-3.2" target="_blank" rel="noopener noreferrer">HKDF ↗</a></div>
           </div>
         </details>
       </section>
 
-      <div class="workspace-footnote">Switching tools or modes clears inputs and results.</div>
       <details class="storage-notes">
-        <summary>Storage &amp; clearing <span aria-hidden="true">+</span></summary>
+        <summary>Switching tools clears inputs and results. <span aria-hidden="true">+</span></summary>
         <div class="storage-content">
           <p>Inputs and results are not saved. Clearing removes them from the interface, but cannot erase clipboard history or guarantee erasure from browser memory. Browser extensions and other software on your device remain outside this tool's control.</p>
         </div>
       </details>
     </main>
-    <footer><div><a href="https://github.com/colthreepv/symmetro" target="_blank" rel="noopener noreferrer">Source ↗</a><a href="https://github.com/colthreepv/symmetro/releases" target="_blank" rel="noopener noreferrer">Download HTML ↗</a></div></footer>
+    <footer><span class="version" id="version-text"></span><div><a href="https://github.com/colthreepv/symmetro" target="_blank" rel="noopener noreferrer">Source ↗</a><a href="https://github.com/colthreepv/symmetro/releases" target="_blank" rel="noopener noreferrer">Download HTML ↗</a></div></footer>
   </div>
   <script type="module" src="main.ts"></script>
 </body>

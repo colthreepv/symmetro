@@ -11,21 +11,21 @@ Download the HTML file attached to a release and open it in a modern browser.
 The file contains everything the app needs; no server or internet connection is
 required. Documentation links open external websites only when you follow them.
 
-Choose **Encrypt / Decrypt** or **Derive**. In the text tool, select an operation:
+Choose a tab in the header. Select an info icon for details about a field or operation.
 
 - **Encrypt:** protect text with a password, then save the encrypted result and keep the password separately
 - **Decrypt:** recover your text with the same password. Existing Symmetro encrypted text remains supported
-- **Derive:** enter a secret, number or label, and length to recreate a numbered password. Numbers retain the original v1 results; words and emoji select label recipe v2 automatically. The same inputs and recipe always give the same result
+- **Derive:** enter a secret, number or label, and length to recreate a password. Numbers retain the original v1 results; words and emoji select label recipe v2 automatically. The same inputs and recipe always give the same result
 
 In Decrypt, a small indicator checks whether the password matches while you type.
 Choose **Show Clear Text** to display the recovered text.
 
-## Numbered passwords
+## Reproducible passwords
 
-Keep track of which number you use for each purpose. There are no service names,
+Keep track of which number or label you use for each purpose. There are no service names,
 accounts, saved profiles, or saved password lists. To reproduce a password later,
-you need the exact same secret, recipe version, number, and selected length.
-Use a different password number for each account. Changing the length alone
+you need the exact same secret, number or label, and selected length.
+Use a different number or label for each account. Changing the length alone
 does not create an independent password.
 
 The secret field accepts **one line of text**. Spaces, capitalization, and exact

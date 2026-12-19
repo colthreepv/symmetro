@@ -24,7 +24,7 @@ test('multiline identifier paste and drop are canceled before the browser can jo
     expect(prevented).toBe(true)
     await expect(identifier).toHaveValue(priorLabel)
     await expect(page.getByText('Use a single line for the number or label.')).toBeInViewport()
-    await expect(page.locator('#derive-version')).toContainText('v2')
+    await expect(page.locator('#derive-version')).toHaveText('Recipe v2')
   }
 })
 
@@ -35,7 +35,7 @@ test('unified field works offline with exact numeric compatibility and emoji', a
   await page.goto(url + '#derive')
   await page.locator('#derive-secret').fill('Public synthetic label test secret')
   await page.locator('#derive-index').fill('33')
-  await expect(page.locator('#derive-version')).toContainText('Original numeric')
+  await expect(page.locator('#derive-version')).toHaveText('Recipe v1')
   await page.locator('#derive-button').click()
   await expect(page.locator('#derived-password')).toHaveValue(/^[A-Za-z0-9_-]{43}$/)
   const numeric = await page.locator('#derived-password').inputValue()
@@ -43,7 +43,7 @@ test('unified field works offline with exact numeric compatibility and emoji', a
   for (const label of ['wallet', '🚗', '1️⃣', '👨‍👩‍👧‍👦']) {
     await page.locator('#derive-index').fill(label)
     await expect(page.locator('#derived-password')).toHaveValue('')
-    await expect(page.locator('#derive-version')).toContainText('v2')
+    await expect(page.locator('#derive-version')).toHaveText('Recipe v2')
     await page.locator('#derive-button').click()
     await expect(page.locator('#derived-password')).toHaveValue(/^[A-Za-z0-9_-]{43}$/)
     const value = await page.locator('#derived-password').inputValue()

@@ -403,7 +403,7 @@ for (const action of ['edit', 'remove', 'clear', 'navigate', 'new selection']) {
     }
     else {
       if (action === 'navigate')
-        await page.getByRole('tab', { name: 'Encrypt / Decrypt', exact: true }).click()
+        await page.getByRole('tab', { name: 'Decrypt', exact: true }).click()
       await expect(inputs(page)).toHaveCount(1)
       await expect(page.locator('.entry-filename')).toHaveCount(0)
       await expect(inputs(page).first().locator('textarea')).toHaveValue(action === 'edit' ? 'newer input content' : '')
